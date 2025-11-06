@@ -30,6 +30,20 @@ export default function AllPerks() {
 
 */
 
+// Hook #1: Load all perks initially (on first mount)
+  useEffect(() => {
+    loadAllPerks()
+  }, [])
+
+  // Hook #2: Auto-search when searchQuery or merchantFilter changes
+  useEffect(() => {
+    const delay = setTimeout(() => {
+      loadAllPerks()
+    }, 500) // debounce: wait 0.5s after typing
+    return () => clearTimeout(delay)
+  }, [searchQuery, merchantFilter])
+
+
   
   useEffect(() => {
     // Extract all merchant names from perks array
@@ -104,15 +118,8 @@ export default function AllPerks() {
 
   
   
-  return (
-    /*
-    TODO: HTML INPUT HANDLERS
- * Update state when user types in search box
- * update state when user selects filter
-    */
+    return (
     <div className="max-w-6xl mx-auto space-y-6">
-      
-      {/* Page Title */}
       <div className="flex items-center justify-between">
         <h1 className="text-3xl font-bold">All Perks</h1>
         <div className="text-sm text-zinc-600">
@@ -120,41 +127,37 @@ export default function AllPerks() {
         </div>
       </div>
 
-      {/* Search and Filter Form */}
       <div className="card">
         <form onSubmit={handleSearch} className="space-y-4">
-          
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            
-            
             <div>
               <label className="block text-sm font-medium text-zinc-700 mb-2">
-                <span className="material-symbols-outlined text-sm align-middle">search</span>
-                {' '}Search by Name
+                <span className="material-symbols-outlined text-sm align-middle">search</span>{' '}
+                Search by Name
               </label>
               <input
                 type="text"
                 className="input"
                 placeholder="Enter perk name..."
-                
+                value={searchQuery}
+                onChange={e => setSearchQuery(e.target.value)}
               />
               <p className="text-xs text-zinc-500 mt-1">
                 Auto-searches as you type, or press Enter / click Search
               </p>
             </div>
 
-            {/* Merchant Filter Dropdown - Controlled Component */}
             <div>
               <label className="block text-sm font-medium text-zinc-700 mb-2">
-                <span className="material-symbols-outlined text-sm align-middle">store</span>
-                {' '}Filter by Merchant
+                <span className="material-symbols-outlined text-sm align-middle">store</span>{' '}
+                Filter by Merchant
               </label>
               <select
                 className="input"
-                
+                value={merchantFilter}
+                onChange={e => setMerchantFilter(e.target.value)}
               >
                 <option value="">All Merchants</option>
-                
                 {uniqueMerchants.map(merchant => (
                   <option key={merchant} value={merchant}>
                     {merchant}
@@ -164,25 +167,24 @@ export default function AllPerks() {
             </div>
           </div>
 
-          {/* Action Buttons */}
           <div className="flex gap-3 items-center">
-            <button type="submit" className="btn bg-blue-600 text-white border-blue-600 hover:bg-blue-700">
-              <span className="material-symbols-outlined text-sm align-middle">search</span>
-              {' '}Search Now
-            </button>
-            <button 
-              type="button" 
-              onClick={handleReset}
-              className="btn"
+            <button
+              type="submit"
+              className="btn bg-blue-600 text-white border-blue-600 hover:bg-blue-700"
             >
-              <span className="material-symbols-outlined text-sm align-middle">refresh</span>
-              {' '}Reset Filters
+              <span className="material-symbols-outlined text-sm align-middle">search</span>{' '}
+              Search Now
             </button>
-            
-            {/* Loading indicator */}
+            <button type="button" onClick={handleReset} className="btn">
+              <span className="material-symbols-outlined text-sm align-middle">refresh</span>{' '}
+              Reset Filters
+            </button>
+
             {loading && (
               <div className="flex items-center gap-2 text-sm text-zinc-600">
-                <span className="material-symbols-outlined text-sm animate-spin">progress_activity</span>
+                <span className="material-symbols-outlined text-sm animate-spin">
+                  progress_activity
+                </span>
                 Searching...
               </div>
             )}
@@ -190,7 +192,6 @@ export default function AllPerks() {
         </form>
       </div>
 
-      {/* Error Message - Inline, doesn't replace the UI */}
       {error && (
         <div className="card border-red-200 bg-red-50">
           <div className="flex items-center justify-between">
@@ -205,42 +206,26 @@ export default function AllPerks() {
         </div>
       )}
 
-      {/* Perks Grid - Always visible, updates in place */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        
-        {/* 
-          Conditional Rendering with map():
-          - If perks.length > 0: Show perk cards
-          - If perks.length === 0: Show empty state (after the map)
-        */}
         {perks.map(perk => (
-          
           <Link
             key={perk._id}
-           
+            to={`/perks/${perk._id}`}
             className="card hover:shadow-lg transition-shadow cursor-pointer"
           >
-            {/* Perk Title */}
-            <div className="font-semibold text-lg text-zinc-900 mb-2">
-              {perk.title}
-            </div>
+            <div className="font-semibold text-lg text-zinc-900 mb-2">{perk.title}</div>
 
-            {/* Perk Metadata */}
             <div className="text-sm text-zinc-600 space-y-1">
-              {/* Conditional Rendering with && operator */}
-              {/* Only show merchant if it exists */}
               {perk.merchant && (
                 <div className="flex items-center gap-1">
                   <span className="material-symbols-outlined text-xs">store</span>
                   {perk.merchant}
                 </div>
               )}
-              
               <div className="flex items-center gap-1">
                 <span className="material-symbols-outlined text-xs">category</span>
                 <span className="capitalize">{perk.category}</span>
               </div>
-              
               {perk.discountPercent > 0 && (
                 <div className="flex items-center gap-1 text-green-600 font-semibold">
                   <span className="material-symbols-outlined text-xs">local_offer</span>
@@ -249,14 +234,10 @@ export default function AllPerks() {
               )}
             </div>
 
-            {/* Description - truncated if too long */}
             {perk.description && (
-              <p className="mt-2 text-sm text-zinc-700 line-clamp-2">
-                {perk.description}
-              </p>
+              <p className="mt-2 text-sm text-zinc-700 line-clamp-2">{perk.description}</p>
             )}
 
-            {/* Creator info - populated from backend */}
             {perk.createdBy && (
               <div className="mt-3 pt-3 border-t border-zinc-200 text-xs text-zinc-500">
                 Created by: {perk.createdBy.name || perk.createdBy.email}
@@ -265,7 +246,6 @@ export default function AllPerks() {
           </Link>
         ))}
 
-        
         {perks.length === 0 && !loading && (
           <div className="col-span-full text-center py-12 text-zinc-600">
             <span className="material-symbols-outlined text-5xl mb-4 block text-zinc-400">
@@ -276,7 +256,6 @@ export default function AllPerks() {
           </div>
         )}
 
-        
         {loading && perks.length === 0 && (
           <div className="col-span-full text-center py-12 text-zinc-600">
             <span className="material-symbols-outlined text-5xl mb-4 block text-zinc-400 animate-spin">
@@ -289,4 +268,3 @@ export default function AllPerks() {
     </div>
   )
 }
-
